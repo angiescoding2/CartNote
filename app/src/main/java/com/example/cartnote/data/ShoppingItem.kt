@@ -1,4 +1,4 @@
-package com.example.cartnote
+package com.example.cartnote.data
 
 // Avdelningarna i butiken. Användaren väljer en av dessa i rullgardinen.
 // label är den svenska texten som visas i appen.

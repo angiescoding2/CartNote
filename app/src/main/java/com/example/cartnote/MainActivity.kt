@@ -43,6 +43,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
+import com.example.cartnote.data.Section
+import com.example.cartnote.data.ShoppingItem
+import com.example.cartnote.ui.Filter
+import com.example.cartnote.ui.ShoppingViewModel
 // Behövs för att visa snackbaren, som väntar på att användaren trycker
 import kotlinx.coroutines.launch
 

@@ -1,6 +1,8 @@
-package com.example.cartnote
+package com.example.cartnote.ui
 
 import androidx.lifecycle.ViewModel
+import com.example.cartnote.data.Section
+import com.example.cartnote.data.ShoppingItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

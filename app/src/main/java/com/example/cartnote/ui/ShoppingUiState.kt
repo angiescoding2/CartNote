@@ -1,4 +1,6 @@
-package com.example.cartnote
+package com.example.cartnote.ui
+
+import com.example.cartnote.data.ShoppingItem
 
 // Vilka varor som visas i listan
 enum class Filter(val label: String) {
