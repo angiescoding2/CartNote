@@ -22,7 +22,7 @@ import androidx.compose.runtime.setValue
 fun SectionDropdown(
     selected: Section,
     onSelect: (Section) -> Unit,
-    modifier: Modifier = Modifier.Companion
+    modifier: Modifier = Modifier
 ) {
     // Om menyn är öppen eller stängd
     var expanded by remember { mutableStateOf(false) }
