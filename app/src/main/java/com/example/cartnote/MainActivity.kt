@@ -13,41 +13,63 @@ package com.example.cartnote
 //---VG---
 //[x] 10. UiState + egna composables, filter och ångra borttagning
 
+// Ger oss remember, mutableStateOf m.m. för fältens innehåll
+// För ikonen på ta bort-knappen
+// För att centrera i raden och stryka över köpta varor
+// Pennikonen på redigera-knappen
+// Kundvagnsikonen i det tomma läget
+// För att centrera texten i det tomma läget
+// För den gula rutan bakom kundvagnen
+// Behövs för att visa snackbaren, som väntar på att användaren trycker
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-// Ger oss remember, mutableStateOf m.m. för fältens innehåll
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.cartnote.ui.theme.CartNoteTheme
-// För ikonen på ta bort-knappen
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-// För att centrera i raden och stryka över köpta varor
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextDecoration
-// Pennikonen på redigera-knappen
-import androidx.compose.material.icons.filled.Edit
-// Kundvagnsikonen i det tomma läget
-import androidx.compose.material.icons.filled.ShoppingCart
-// För att centrera texten i det tomma läget
-import androidx.compose.ui.text.style.TextAlign
-// För den gula rutan bakom kundvagnen
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.collectAsState
-import com.example.cartnote.data.Section
 import com.example.cartnote.data.ShoppingItem
-import com.example.cartnote.ui.Filter
 import com.example.cartnote.ui.ShoppingViewModel
-// Behövs för att visa snackbaren, som väntar på att användaren trycker
+import com.example.cartnote.ui.components.AddItemSection
+import com.example.cartnote.ui.components.EditItemDialog
+import com.example.cartnote.ui.components.EmptyState
+import com.example.cartnote.ui.components.FilterRow
+import com.example.cartnote.ui.components.ShoppingRow
+import com.example.cartnote.ui.components.StatsRow
+import com.example.cartnote.ui.theme.CartNoteTheme
 import kotlinx.coroutines.launch
 
 // Startpunkten för appen
@@ -194,272 +216,3 @@ fun CartNoteScreen(viewModel: ShoppingViewModel = viewModel()) {
     }
 }
 
-// Inmatning: fältet "Vara", rullgardinen "Avdelning" och knappen "Lägg till"
-@Composable
-fun AddItemSection(onAdd: (String, Section) -> Unit) {
-    // Det användaren skriver och väljer
-    var name by remember { mutableStateOf("") }
-    var section by remember { mutableStateOf(Section.FRUIT_VEG) }
-    var showError by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier.padding(top = 16.dp)) {
-        // Två fält bredvid varandra
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-
-            // Fältet "Vara"
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it; showError = false },
-                label = { Text("Vara") },
-                placeholder = { Text("T.ex. mjölk") },
-                singleLine = true,
-                isError = showError,
-                supportingText = if (showError) {
-                    { Text("Skriv in en vara först") }
-                } else null,
-                modifier = Modifier.weight(1f)
-            )
-
-            // Rullgardinen "Avdelning" (återanvänds i dialogen)
-            SectionDropdown(
-                selected = section,
-                onSelect = { section = it },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        // Knappen "Lägg till"
-        Button(
-            onClick = {
-                if (name.isBlank()) {
-                    showError = true   // Tom text sparas inte
-                } else {
-                    onAdd(name, section)
-                    name = ""          // Töm fältet efteråt
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Lägg till")
-        }
-    }
-}
-
-// En rad i listan: checkbox, namn + avdelning och ta bort-knapp
-@Composable
-fun ShoppingRow(
-    item: ShoppingItem,
-    onToggle: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(4.dp)
-        ) {
-            // Bocka av eller ångra
-            Checkbox(
-                checked = item.isBought,
-                onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.secondary
-                )
-            )
-
-            // Namn och avdelning
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    // Stryk över varan när den är köpt
-                    textDecoration = if (item.isBought) TextDecoration.LineThrough else null
-                )
-                Text(
-                    text = item.section.label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // Redigera raden
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Redigera ${item.name}")
-            }
-            // Ta bort raden
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Ta bort ${item.name}")
-            }
-        }
-    }
-}
-
-// Rullgardin för avdelning. Används både i "Lägg till" och i redigeringsdialogen.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SectionDropdown(
-    selected: Section,
-    onSelect: (Section) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // Om menyn är öppen eller stängd
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = modifier
-    ) {
-        OutlinedTextField(
-            value = selected.label,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text("Avdelning") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth()
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            // En rad i menyn för varje avdelning
-            Section.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-// Dialogen "Redigera vara": samma fält och rullgardin som när man lägger till
-@Composable
-fun EditItemDialog(
-    item: ShoppingItem,
-    onDismiss: () -> Unit,
-    onSave: (String, Section) -> Unit
-) {
-    // Startar med varans nuvarande namn och avdelning
-    var name by remember { mutableStateOf(item.name) }
-    var section by remember { mutableStateOf(item.section) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Redigera vara") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Vara") },
-                    singleLine = true,
-                    isError = name.isBlank(),
-                    supportingText = if (name.isBlank()) {
-                        { Text("Namnet kan inte vara tomt") }
-                    } else null,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                // Samma rullgardin som i "Lägg till", återanvänd
-                SectionDropdown(
-                    selected = section,
-                    onSelect = { section = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        // Spara går bara att trycka på när namnet inte är tomt
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(name, section) },
-                enabled = name.isNotBlank()
-            ) { Text("Spara") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Avbryt") }
-        }
-    )
-}
-
-// Statistikrad: hur många varor som är köpta, med en förloppsindikator
-@Composable
-fun StatsRow(bought: Int, total: Int) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = "$bought av $total köpta",
-                style = MaterialTheme.typography.titleSmall
-            )
-            Spacer(Modifier.height(8.dp))
-            // Andel köpta från 0 till 1. Om listan är tom blir det 0, så vi slipper dela med noll.
-            LinearProgressIndicator(
-                progress = { if (total == 0) 0f else bought.toFloat() / total },
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-// Visas när inköpslistan är tom
-@Composable
-fun EmptyState() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 40.dp)
-    ) {
-        Icon(
-            Icons.Default.ShoppingCart,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(48.dp)
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "Din inköpslista är tom – lägg till en vara ovan",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-// Filterknappar: Alla, Kvar och Köpta
-@Composable
-fun FilterRow(selected: Filter, onSelect: (Filter) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // En knapp per filter, precis som rullgardinen gör en rad per avdelning
-        Filter.entries.forEach { option ->
-            FilterChip(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                label = { Text(option.label) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            )
-        }
-    }
-}
